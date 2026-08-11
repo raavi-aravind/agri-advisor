@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgriBridge — Field to Advisory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 21c0-6.5 2-9.5 7-13-1 6-2.5 9.5-7 13z"/>
+        <path d="M12 21c0-7-2.5-10.5-8-13.5C5 14.5 7 18.5 12 21z"/>
+        <path d="M12 21v-7"/>
+      </svg>
+    </span>
+    <span class="brand-name">AgriBridge</span>
+  </div>
+  <span class="tagline">field conditions → expert guidance, in one shot</span>
+</header>
+
+<section class="hero">
+  <h1 class="hero-title">Read the field.<br><em>Act at the right hour.</em></h1>
+  <p class="hero-sub">One photo and a pin on the map — AgriBridge diagnoses the crop and tells you the safe window to treat it, before the weather undoes the work.</p>
+  <ol class="hero-steps">
+    <li><span class="step-no">01</span><span>Upload a leaf photo</span></li>
+    <li><span class="step-no">02</span><span>Drop your location</span></li>
+    <li><span class="step-no">03</span><span>Get diagnosis + safe window</span></li>
+  </ol>
+</section>
+
+<main class="layout">
+
+  <!-- INPUT PANEL -->
+  <section class="panel input-panel">
+    <h1>What's happening in the field?</h1>
+    <p class="sub">Upload a leaf photo and your location. We'll diagnose the crop and tell you when it's safe to treat.</p>
+
+    <form id="analyze-form">
+      <label class="dropzone" id="dropzone" for="image-input">
+        <div id="dropzone-empty">
+          <span class="drop-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3.2l1.4-2.1A2 2 0 0 1 9.3 3h5.4a2 2 0 0 1 1.7.9L17.8 6H21a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="3.6"/>
+            </svg>
+          </span>
+          <span>Drop a leaf photo, or tap to choose one</span>
+        </div>
+        <img id="preview-img" class="preview-img" hidden alt="Leaf preview">
+      </label>
+      <input type="file" id="image-input" name="image" accept="image/*" hidden required>
+
+      <div class="leaf-preview" id="leaf-preview" hidden>
+        <div class="leaf-preview-loading" id="leaf-preview-loading">
+          <span class="mini-spinner"></span>
+          <span>Reading leaf type…</span>
+        </div>
+        <div class="leaf-preview-result" id="leaf-preview-result" hidden>
+          <span class="leaf-type-icon" id="preview-leaf-icon" aria-hidden="true"></span>
+          <div class="leaf-preview-text">
+            <span class="leaf-type-caption">Leaf type detected</span>
+            <span class="leaf-type-label" id="preview-leaf-label">—</span>
+          </div>
+          <span class="confidence-pct" id="preview-leaf-pct"></span>
+        </div>
+        <p class="leaf-preview-error" id="leaf-preview-error" hidden></p>
+      </div>
+
+      <div class="field-group">
+        <label for="place-input">Location</label>
+        <div class="location-row">
+          <input type="text" id="place-input" name="place" placeholder="e.g. Guntur, Andhra Pradesh">
+          <button type="button" id="use-gps" class="ghost-btn" title="Use my current location">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 10c0 6.5-9 12-9 12s-9-5.5-9-12a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="2.6"/>
+            </svg>
+            Use GPS
+          </button>
+        </div>
+        <input type="hidden" id="lat-input" name="lat">
+        <input type="hidden" id="lon-input" name="lon">
+        <span id="gps-status" class="hint"></span>
+      </div>
+
+      <button type="submit" id="submit-btn" class="primary-btn">
+        <span class="btn-label">Diagnose &amp; get advisory</span>
+      </button>
+    </form>
+
+    <p id="error-msg" class="error-msg" hidden></p>
+  </section>
+
+  <!-- RESULT PANEL -->
+  <section class="panel result-panel" id="result-panel" hidden>
+    <div id="loading-state" class="loading-state" hidden>
+      <div class="spinner"></div>
+      <p>Reading the leaf and checking the sky…</p>
+    </div>
+
+    <div id="result-content" hidden>
+      <div class="result-header">
+        <img id="result-thumb" class="result-thumb" alt="Analyzed leaf">
+        <div class="result-heading">
+          <div class="urgency-chip" id="urgency-chip">—</div>
+          <h2 id="diagnosis-label">—</h2>
+          <span class="location-line" id="location-line">—</span>
+        </div>
+        <div class="gauge-wrap" title="Safe treatment days in the next 5">
+          <svg viewBox="0 0 120 120" class="gauge">
+            <circle cx="60" cy="60" r="52" class="gauge-track" />
+            <circle cx="60" cy="60" r="52" class="gauge-value" id="gauge-value" />
+          </svg>
+          <div class="gauge-label">
+            <span class="gauge-number" id="gauge-number">–</span>
+            <span class="gauge-caption">safe days</span>
+          </div>
+        </div>
+      </div>
+
+      <p class="summary-text" id="summary-text"></p>
+
+      <div class="block plant-id-block">
+        <h3>
+          <span class="block-eyebrow">Plant identification</span>
+          <span class="engine-badge" id="engine-badge">—</span>
+        </h3>
+
+        <div class="plant-id-card" id="plant-id-card">
+          <!-- confirmed species match -->
+          <div class="plant-id-identified" id="plant-id-identified" hidden>
+            <div class="plant-id-main">
+              <span class="plant-id-eyebrow">Identified as</span>
+              <span class="plant-id-name" id="plant-id-name">—</span>
+              <span class="plant-id-sci" id="plant-id-sci"></span>
+            </div>
+            <div class="plant-id-confidence">
+              <div class="confidence-track"><div class="confidence-fill" id="plant-id-fill"></div></div>
+              <span class="confidence-pct" id="plant-id-pct"></span>
+            </div>
+          </div>
+
+          <!-- no species-ID engine configured / model unsure -->
+          <div class="plant-id-unidentified" id="plant-id-unidentified" hidden>
+            <span class="unidentified-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="10.5" cy="10.5" r="6.5"/>
+                <path d="M20 20l-4.8-4.8"/>
+              </svg>
+            </span>
+            <div class="unidentified-text">
+              <span class="unidentified-title">Species not identified</span>
+              <span class="unidentified-sub">Showing structural leaf type only — see the note below.</span>
+            </div>
+          </div>
+        </div>
+        <p class="plant-id-note" id="plant-id-note"></p>
+
+        <div class="leaf-type-row">
+          <span class="leaf-type-chip" id="leaf-type-chip">
+            <span class="leaf-type-icon" id="leaf-type-icon" aria-hidden="true"></span>
+            <span class="leaf-type-text">
+              <span class="leaf-type-caption">Leaf type</span>
+              <span class="leaf-type-label" id="leaf-type-label">—</span>
+            </span>
+          </span>
+          <div class="leaf-type-confidence" title="How sure we are about the leaf shape">
+            <div class="confidence-track small"><div class="confidence-fill" id="leaf-type-fill"></div></div>
+            <span class="confidence-pct small" id="leaf-type-pct"></span>
+          </div>
+        </div>
+        <p class="plant-id-note" id="leaf-type-note"></p>
+      </div>
+
+      <div class="block">
+        <h3><span class="block-eyebrow">Treatment</span></h3>
+        <p id="treatment-text"></p>
+      </div>
+
+      <div class="block">
+        <h3><span class="block-eyebrow">Safety window · next 5 days</span></h3>
+        <p class="action-line" id="action-line"></p>
+        <div class="day-strip" id="day-strip"></div>
+      </div>
+
+      <details class="signals-details">
+        <summary>Diagnostic signal readout</summary>
+        <pre id="signals-json"></pre>
+      </details>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  Built for PromptWars × InnovX — Agriculture &amp; Climate Resilience track.
+</footer>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
